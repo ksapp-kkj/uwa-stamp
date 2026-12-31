@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // ===== 役職＆合言葉ハッシュ設定（最大5人分） =====
-  // 1. ページURLの末尾に ?mode=hash を付けて開く
-  // 2. それぞれの役職用の合言葉から64文字のハッシュ値を生成する
+  // ===== 役職＆登録用コード設定（最大5人分） =====
+  // 1. ページURLの末尾に ?mode=code（または ?mode=hash）を付けて開く
+  // 2. それぞれの役職用の合言葉から64文字の登録用コードを生成する
   // 3. 下の passHash に貼り付ける（使わない役職は空欄 "" のままでOK）
   const AUTH_SALT = "uwa-league-stamp-v1:";
   const STORAGE_KEY = "uwa_league_stamp_auth_hash";
@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       id: "auditor",
       name: "会計監査",
-      passHash: "ここに会計監査用のハッシュ値を貼り付け",
+      passHash: "ここに会計監査用のコードを貼り付け",
       defaultTop: "監査済",
       defaultBottom: "会計監査",
       defaultCols: ["UWAリーグ", "会計監査", "之印"],
@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       id: "accounting",
       name: "会計担当",
-      passHash: "ここに会計担当用のハッシュ値を貼り付け",
+      passHash: "ここに会計担当用のコードを貼り付け",
       defaultTop: "UWAリーグ",
       defaultBottom: "会計担当",
       defaultCols: ["UWAリーグ", "会計担当", "之印"],
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       id: "checker",
       name: "確認",
-      passHash: "ここに確認担当用のハッシュ値を貼り付け",
+      passHash: "ここに確認担当用のコードを貼り付け",
       defaultTop: "確認済",
       defaultBottom: "UWA会計",
       defaultCols: ["UWAリーグ", "会計確認", "之印"],
@@ -119,9 +119,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const canvasCopyTrigger = document.getElementById("canvasCopyTrigger");
   const statusMessage = document.getElementById("statusMessage");
-  const copyBtn = document.getElementById("copyBtn");
   const downloadBtn = document.getElementById("downloadBtn");
-  const restampBtn = document.getElementById("restampBtn");
+
+  const infoBtn = document.getElementById("infoBtn");
+  const infoModal = document.getElementById("infoModal");
+  const closeInfoModalBtn = document.getElementById("closeInfoModalBtn");
+  const closeInfoFooterBtn = document.getElementById("closeInfoFooterBtn");
 
   const typeRadios = document.querySelectorAll('input[name="stampType"]');
   const dateSettings = document.getElementById("dateSettings");
@@ -143,7 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const wearValue = document.getElementById("wearValue");
 
   let currentRole = null;
-  let noiseSeed = Math.floor(Math.random() * 100000);
+  const noiseSeed = Math.floor(Math.random() * 100000);
   const messageTimers = new WeakMap();
 
   // ===== 共通ヘルパー =====
@@ -270,6 +273,15 @@ document.addEventListener("DOMContentLoaded", () => {
     return value.replaceAll("-", ".");
   };
 
+  // ===== モーダル開閉 =====
+  const openInfoModal = () => {
+    infoModal.classList.remove("is-hidden");
+  };
+
+  const closeInfoModal = () => {
+    infoModal.classList.add("is-hidden");
+  };
+
   // ===== 役職の反映・ロック切替 =====
   const renderRolePresets = (role) => {
     datePresetGroup.innerHTML = "";
@@ -323,6 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const lockApp = () => {
     currentRole = null;
     clearAuthHash();
+    closeInfoModal();
     roleBar.classList.add("is-hidden");
     appMain.classList.add("is-hidden");
     lockSection.classList.remove("is-hidden");
@@ -561,7 +574,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const copyStampToClipboard = async () => {
     if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
-      showMessage(statusMessage, "このブラウザ・環境ではコピー非対応です。「保存」を使ってね。", true);
+      showMessage(statusMessage, "コピーに対応していないブラウザです。「透過PNGで保存」を使ってください。", true);
       return;
     }
 
@@ -578,10 +591,10 @@ document.addEventListener("DOMContentLoaded", () => {
       ]);
 
       renderStamp(true);
-      showMessage(statusMessage, "透過PNGをコピーしました！そのまま貼り付けられます。");
+      showMessage(statusMessage, "スタンプをコピーしました！そのまま貼り付けられます。");
     } catch (err) {
       console.error(err);
-      showMessage(statusMessage, "コピーできませんでした（HTTPS環境で開くか「保存」を使ってね）", true);
+      showMessage(statusMessage, "コピーできませんでした。「透過PNGで保存」を使ってください。", true);
     }
   };
 
@@ -614,7 +627,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (err) {
       if (err.message === "SECURE_CONTEXT_REQUIRED") {
-        showMessage(lockMessage, "HTTPS（GitHub Pages）または Live Server（localhost）で開いてください。", true, false);
+        showMessage(lockMessage, "この環境ではロック解除ができません。公開ページから開いてください。", true, false);
       } else {
         showMessage(lockMessage, "認証処理でエラーが発生しました。", true, false);
       }
@@ -623,7 +636,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   lockBtn.addEventListener("click", lockApp);
 
-  // 管理者用ハッシュ作成フォーム
+  // 合言葉の登録用コード作成フォーム
   hashForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const rawPass = rawPassInput.value.trim();
@@ -632,32 +645,45 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const hash = await hashPassphrase(rawPass);
       hashOutput.value = hash;
-      showMessage(hashMessage, "ハッシュ値を生成しました！下のボタンでコピーできます。");
+      showMessage(hashMessage, "コードを生成しました！下のボタンでコピーして管理者に送ってください。");
     } catch (err) {
       if (err.message === "SECURE_CONTEXT_REQUIRED") {
-        showMessage(hashMessage, "HTTPS または Live Server（localhost）で開いて実行してください。", true, false);
+        showMessage(hashMessage, "この環境ではコード生成ができません。公開ページから開いてください。", true, false);
       } else {
-        showMessage(hashMessage, "ハッシュ生成に失敗しました。", true, false);
+        showMessage(hashMessage, "コードの生成に失敗しました。", true, false);
       }
     }
   });
 
   copyHashBtn.addEventListener("click", async () => {
     if (!hashOutput.value) {
-      showMessage(hashMessage, "先にハッシュを生成してください。", true);
+      showMessage(hashMessage, "先にコードを生成してください。", true);
       return;
     }
     try {
       await navigator.clipboard.writeText(hashOutput.value);
-      showMessage(hashMessage, "ハッシュ値をコピーしました！script.js に貼り付けてね。");
+      showMessage(hashMessage, "コードをコピーしました！そのまま管理者に送ってください。");
     } catch (err) {
       hashOutput.select();
-      showMessage(hashMessage, "選択状態にしたので手動でコピーしてね。", false);
+      showMessage(hashMessage, "選択状態にしたので手動でコピーしてください。", false);
     }
   });
 
   backToNormalBtn.addEventListener("click", () => {
     window.location.href = window.location.pathname;
+  });
+
+  // モーダル開閉イベント
+  infoBtn.addEventListener("click", openInfoModal);
+  closeInfoModalBtn.addEventListener("click", closeInfoModal);
+  closeInfoFooterBtn.addEventListener("click", closeInfoModal);
+  infoModal.addEventListener("click", (e) => {
+    if (e.target === infoModal) closeInfoModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !infoModal.classList.contains("is-hidden")) {
+      closeInfoModal();
+    }
   });
 
   typeRadios.forEach((radio) => {
@@ -684,12 +710,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   canvasCopyTrigger.addEventListener("click", copyStampToClipboard);
-  copyBtn.addEventListener("click", copyStampToClipboard);
-
-  restampBtn.addEventListener("click", () => {
-    noiseSeed = Math.floor(Math.random() * 100000);
-    renderStamp(true);
-  });
 
   downloadBtn.addEventListener("click", () => {
     const type = getStampType();
@@ -710,7 +730,8 @@ document.addEventListener("DOMContentLoaded", () => {
   setToday();
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get("mode") === "hash") {
+  const mode = params.get("mode");
+  if (mode === "hash" || mode === "code") {
     lockSection.classList.add("is-hidden");
     appMain.classList.add("is-hidden");
     hashToolSection.classList.remove("is-hidden");
