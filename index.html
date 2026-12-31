@@ -15,12 +15,17 @@
 <body>
 
   <header class="app-header">
-    <h1>UWAリーグ 電子スタンプ</h1>
-    <p>役員専用・透過PNGスタンプ作成ツール</p>
-    <div id="roleBar" class="role-bar is-hidden">
-      <span id="roleBadge" class="role-badge"></span>
-      <button type="button" id="lockBtn" class="btn-lock">ロックする</button>
+    <div class="header-inner">
+      <h1>UWAリーグ 電子スタンプ</h1>
+      <p class="header-subtitle">役員専用・透過PNGスタンプ作成ツール</p>
+      <div id="roleBar" class="role-bar is-hidden">
+        <span id="roleBadge" class="role-badge"></span>
+        <button type="button" id="lockBtn" class="btn-lock">ロックする</button>
+      </div>
     </div>
+    <p class="header-notice">
+      ※本電子スタンプはUWAリーグ内でのみ有効です。リーグ外の書類や他の承認などへのご使用は禁止しております。
+    </p>
   </header>
 
   <!-- 1. ロック画面（未認証時に表示） -->
@@ -58,12 +63,13 @@
     </div>
   </section>
 
-  <!-- 2. 管理者用ハッシュ作成画面（?mode=hash のときだけ表示） -->
+  <!-- 2. 合言葉の登録用コード作成画面（?mode=code または ?mode=hash で表示） -->
   <section id="hashToolSection" class="lock-section is-hidden">
     <div class="card lock-card">
-      <h2>合言葉ハッシュ作成（管理者用）</h2>
+      <h2>合言葉の登録用コード作成</h2>
       <p class="lock-desc">
-        決めたい合言葉を入力してハッシュ値を生成し、<code>script.js</code> の <code>passHash</code> に貼り付けてください。
+        決めた合言葉を入力して登録用コードを作成し、コピーして管理者に送ってください。<br>
+        （※暗号化されるため、合言葉そのものは管理者にも分かりません）
       </p>
 
       <form id="hashForm" class="lock-form">
@@ -78,16 +84,16 @@
           >
         </div>
 
-        <button type="submit" class="btn btn-accent btn-full">SHA-256ハッシュを生成</button>
+        <button type="submit" class="btn btn-accent btn-full">コードを生成</button>
       </form>
 
       <div class="form-group hash-result-group">
-        <label for="hashOutput">生成されたハッシュ値</label>
-        <textarea id="hashOutput" class="hash-output" rows="3" readonly placeholder="ここに64文字のハッシュ値が表示されます"></textarea>
+        <label for="hashOutput">生成されたコード</label>
+        <textarea id="hashOutput" class="hash-output" rows="3" readonly placeholder="ここに64文字の登録用コードが表示されます"></textarea>
       </div>
 
       <div class="action-buttons">
-        <button type="button" id="copyHashBtn" class="btn btn-primary">ハッシュをコピー</button>
+        <button type="button" id="copyHashBtn" class="btn btn-primary">コードをコピー</button>
         <button type="button" id="backToNormalBtn" class="btn btn-outline-inline">通常画面へ戻る</button>
       </div>
 
@@ -99,24 +105,20 @@
   <main id="appMain" class="container is-hidden">
     <!-- プレビューエリア -->
     <section class="card preview-card">
-      <button type="button" id="canvasCopyTrigger" class="canvas-stage" aria-label="クリックしてスタンプを透過PNGでコピー">
+      <button type="button" id="canvasCopyTrigger" class="canvas-stage" aria-label="クリックまたはタップしてスタンプをコピー">
         <canvas id="stampCanvas" width="400" height="400"></canvas>
         <span class="tap-badge">タップでコピー</span>
       </button>
 
       <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
 
-      <div class="action-buttons">
-        <button type="button" id="copyBtn" class="btn btn-accent">透過PNGでコピー</button>
-        <button type="button" id="downloadBtn" class="btn btn-primary">透過PNGで保存</button>
+      <div class="preview-actions">
+        <button type="button" id="downloadBtn" class="btn btn-primary btn-full">透過PNGで保存</button>
+        <button type="button" id="infoBtn" class="btn-info" aria-haspopup="dialog" aria-controls="infoModal">
+          <span class="info-icon" aria-hidden="true">i</span>
+          <span>使い方・うまく貼れないとき</span>
+        </button>
       </div>
-
-      <button type="button" id="restampBtn" class="btn btn-outline">押し直す（かすれ変更）</button>
-
-      <p class="hint-text">
-        ※コピー機能は HTTPS（GitHub Pages等）または localhost 環境で動作します。<br>
-        ※スプレッドシートで貼り付け時に透過が崩れる場合は「保存」から画像を挿入してください。
-      </p>
     </section>
 
     <!-- 設定エリア -->
@@ -127,24 +129,24 @@
         <div class="radio-group">
           <label class="radio-pill">
             <input type="radio" name="stampType" value="date" checked>
-            <span>日付印（丸）</span>
+            <span>日付丸印</span>
           </label>
           <label class="radio-pill">
             <input type="radio" name="stampType" value="square">
-            <span>角印（会社印風）</span>
+            <span>角印</span>
           </label>
         </div>
       </div>
 
-      <!-- 日付印の設定 -->
+      <!-- 日付丸印の設定 -->
       <div id="dateSettings" class="settings-panel">
         <div class="form-group">
-          <span class="group-label">この役職のプリセット</span>
+          <span class="group-label">この役職のテンプレート</span>
           <div id="datePresetGroup" class="preset-group"></div>
         </div>
 
         <div class="form-group">
-          <label for="topText">上段の文字</label>
+          <label for="topText">上段</label>
           <input type="text" id="topText" value="" maxlength="10" placeholder="例：UWAリーグ / 承認">
         </div>
 
@@ -154,30 +156,30 @@
         </div>
 
         <div class="form-group">
-          <label for="bottomText">下段の文字（役職・氏名など）</label>
-          <input type="text" id="bottomText" value="" maxlength="10" placeholder="例：会計 / 事務局長">
+          <label for="bottomText">下段</label>
+          <input type="text" id="bottomText" value="" maxlength="10" placeholder="例：会計 / 実行委員長">
         </div>
       </div>
 
       <!-- 角印の設定 -->
       <div id="squareSettings" class="settings-panel is-hidden">
         <div class="form-group">
-          <span class="group-label">この役職の角印プリセット</span>
+          <span class="group-label">この役職のテンプレート</span>
           <div id="squarePresetGroup" class="preset-group"></div>
         </div>
 
         <div class="form-group">
-          <label for="col1Text">右列（1列目）</label>
+          <label for="col1Text">右列</label>
           <input type="text" id="col1Text" value="" maxlength="8">
         </div>
 
         <div class="form-group">
-          <label for="col2Text">中列（2列目）</label>
+          <label for="col2Text">中列</label>
           <input type="text" id="col2Text" value="" maxlength="8">
         </div>
 
         <div class="form-group">
-          <label for="col3Text">左列（3列目）</label>
+          <label for="col3Text">左列</label>
           <input type="text" id="col3Text" value="" maxlength="8">
         </div>
       </div>
@@ -187,9 +189,9 @@
         <div class="form-group">
           <label for="stampColor">インク色</label>
           <select id="stampColor">
-            <option value="vermilion">朱色（シャチハタ定番）</option>
-            <option value="deep-red">濃い朱（角印・公印風）</option>
-            <option value="blue">青（確認用）</option>
+            <option value="vermilion">朱色</option>
+            <option value="deep-red">濃い朱</option>
+            <option value="blue">青</option>
             <option value="black">黒</option>
           </select>
         </div>
@@ -197,25 +199,60 @@
         <div class="form-group">
           <label for="stampFont">書体</label>
           <select id="stampFont">
-            <option value="kaisho">楷書風（会社印おすすめ）</option>
-            <option value="gyosho">行書風（筆文字）</option>
-            <option value="koin">古印・重厚風</option>
-            <option value="mincho">明朝体（標準）</option>
-            <option value="gothic">ゴシック体（くっきり）</option>
+            <option value="kaisho">楷書風</option>
+            <option value="gyosho">行書風</option>
+            <option value="koin">古印風</option>
+            <option value="mincho">明朝体</option>
+            <option value="gothic">ゴシック体</option>
           </select>
         </div>
       </div>
 
-      <!-- シャチハタ風かすれ具合 -->
+      <!-- かすれ具合 -->
       <div class="form-group">
         <div class="range-header">
-          <label for="wearRange">かすれ・リアル感（強め調整済み）</label>
+          <label for="wearRange">かすれ</label>
           <span id="wearValue" class="range-value">65%</span>
         </div>
         <input type="range" id="wearRange" min="0" max="100" value="65">
       </div>
     </section>
   </main>
+
+  <!-- 使い方・ご案内モーダル -->
+  <div id="infoModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="infoModalTitle">スタンプの使い方</h2>
+        <button type="button" id="closeInfoModalBtn" class="modal-close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-item">
+          <h3>1. コピーして貼り付ける</h3>
+          <p>
+            表示されているスタンプをクリック（スマホはタップ）すると、自動で画像がコピーされます。<br>
+            そのままスプレッドシートやLINEなどに貼り付けて使ってください。
+          </p>
+        </div>
+        <div class="info-item">
+          <h3>2. 貼り付けできない・背景が白や黒になるとき</h3>
+          <p>
+            お使いの端末やスプレッドシートの仕様によって、コピー貼り付けだと背景が透明にならない場合があります。<br>
+            その場合は<strong>「透過PNGで保存」</strong>を押して画像を保存し、スプレッドシートのメニューから<strong>「挿入」→「画像」→「セルの上に画像を挿入」</strong>で貼り付けてください。
+          </p>
+        </div>
+        <div class="info-item info-item-notice">
+          <h3>ご利用上の注意</h3>
+          <p>
+            本電子スタンプはUWAリーグ内でのみ有効です。リーグ外の書類や他の承認などへのご使用は禁止しております。
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="closeInfoFooterBtn" class="btn btn-primary btn-full">閉じる</button>
+      </div>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>
