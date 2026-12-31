@@ -1,0 +1,456 @@
+/* ===== アプリUI＆スタンプ描画のスタイル定義（すべてここで一元管理） ===== */
+:root {
+  /* UIカラー */
+  --color-main: #1b365d;
+  --color-accent: #d63227;
+  --color-success: #15803d;
+  --color-error: #b91c1c;
+  --color-bg: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-text: #222222;
+  --color-sub: #666666;
+  --color-border: #dce1e6;
+
+  /* スタンプ：インク色定義 */
+  --stamp-color-vermilion: #d63227;
+  --stamp-color-deep-red: #b81d18;
+  --stamp-color-blue: #1d4ed8;
+  --stamp-color-black: #1f2937;
+
+  /* スタンプ：書体定義 */
+  --stamp-font-kaisho: "Yuji Syuku", "Hiragino Mincho ProN", serif;
+  --stamp-font-gyosho: "Yuji Mai", "Hiragino Mincho ProN", serif;
+  --stamp-font-koin: "Zen Antique", "Hiragino Mincho ProN", serif;
+  --stamp-font-mincho: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --stamp-font-gothic: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+
+  /* スタンプ：書体ごとのウェイト定義 */
+  --stamp-weight-kaisho: 400;
+  --stamp-weight-gyosho: 400;
+  --stamp-weight-koin: 400;
+  --stamp-weight-mincho: 700;
+  --stamp-weight-gothic: 700;
+
+  /* スタンプ：書体ごとの太み補正（px相当） */
+  --stamp-stroke-kaisho: 1.8;
+  --stamp-stroke-gyosho: 1.5;
+  --stamp-stroke-koin: 2.2;
+  --stamp-stroke-mincho: 0.6;
+  --stamp-stroke-gothic: 0;
+
+  /* スタンプ：にじみ・基本不透明度 */
+  --stamp-shadow-blur: 1.4;
+  --stamp-base-alpha: 0.95;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+}
+
+.app-header {
+  background-color: var(--color-main);
+  color: #ffffff;
+  text-align: center;
+  padding: 20px 16px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.app-header p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.role-bar {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+
+.role-badge {
+  font-size: 0.82rem;
+  font-weight: bold;
+}
+
+.btn-lock {
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: bold;
+  color: var(--color-main);
+  background-color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btn-lock:hover {
+  opacity: 0.85;
+}
+
+/* ロック画面＆ハッシュ作成画面 */
+.lock-section {
+  max-width: 460px;
+  margin: 36px auto 40px;
+  padding: 0 16px;
+}
+
+.lock-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  color: var(--color-main);
+  text-align: center;
+}
+
+.lock-desc {
+  margin: 0 0 20px;
+  font-size: 0.85rem;
+  color: var(--color-sub);
+  text-align: center;
+}
+
+.lock-desc code {
+  padding: 1px 5px;
+  background-color: var(--color-bg);
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.hash-result-group {
+  margin-top: 18px;
+}
+
+.hash-output {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  resize: none;
+  word-break: break-all;
+}
+
+/* メインレイアウト */
+.container {
+  max-width: 880px;
+  margin: 24px auto 40px;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 20px;
+}
+
+/* プレビューエリア */
+.preview-card {
+  text-align: center;
+}
+
+.canvas-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border: 2px dashed var(--color-border);
+  border-radius: 10px;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(45deg, #eeeeee 25%, transparent 25%),
+    linear-gradient(-45deg, #eeeeee 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eeeeee 75%),
+    linear-gradient(-45deg, transparent 75%, #eeeeee 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+.canvas-stage:hover {
+  border-color: var(--color-accent);
+}
+
+.canvas-stage:active {
+  transform: scale(0.97);
+}
+
+.tap-badge {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  font-weight: bold;
+  color: #ffffff;
+  background-color: rgba(27, 54, 93, 0.85);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+#stampCanvas {
+  width: 220px;
+  height: 220px;
+  display: block;
+}
+
+#stampCanvas.is-stamped {
+  animation: stampPress 0.22s ease-out;
+}
+
+@keyframes stampPress {
+  0% {
+    transform: scale(1.18);
+    opacity: 0.6;
+  }
+  70% {
+    transform: scale(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.status-message {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+  font-size: 0.85rem;
+  font-weight: bold;
+  text-align: center;
+}
+
+.status-message.is-success {
+  color: var(--color-success);
+}
+
+.status-message.is-error {
+  color: var(--color-error);
+}
+
+.action-buttons {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn {
+  padding: 11px 14px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #ffffff;
+  transition: opacity 0.2s, background-color 0.2s;
+}
+
+.btn:hover {
+  opacity: 0.85;
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.btn-primary {
+  background-color: var(--color-main);
+}
+
+.btn-accent {
+  background-color: var(--color-accent);
+}
+
+.btn-outline {
+  width: 100%;
+  margin-top: 10px;
+  background-color: #ffffff;
+  color: var(--color-main);
+  border: 1px solid var(--color-main);
+}
+
+.btn-outline:hover {
+  background-color: #eef3f9;
+  opacity: 1;
+}
+
+.btn-outline-inline {
+  background-color: #ffffff;
+  color: var(--color-main);
+  border: 1px solid var(--color-main);
+}
+
+.btn-outline-inline:hover {
+  background-color: #eef3f9;
+  opacity: 1;
+}
+
+.hint-text {
+  margin: 12px 0 0;
+  font-size: 0.76rem;
+  color: var(--color-sub);
+  text-align: left;
+}
+
+/* 設定エリア */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-group label,
+.group-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.88rem;
+  font-weight: bold;
+}
+
+.form-group input[type="text"],
+.form-group input[type="password"],
+.form-group input[type="date"],
+.form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background-color: #ffffff;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--color-main);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.radio-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.radio-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.radio-pill:has(input:checked) {
+  border-color: var(--color-main);
+  background-color: #eef3f9;
+  color: var(--color-main);
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: normal;
+  font-size: 0.85rem;
+}
+
+.preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-preset,
+.btn-square-preset {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  background-color: var(--color-bg);
+  color: var(--color-main);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-preset:hover,
+.btn-square-preset:hover {
+  background-color: #e4ebf3;
+}
+
+.range-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.range-header label {
+  margin-bottom: 0;
+}
+
+.range-value {
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: var(--color-main);
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.is-hidden {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .container {
+    grid-template-columns: 1fr;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}

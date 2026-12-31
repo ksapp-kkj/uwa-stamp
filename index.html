@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Googleなどの検索結果に表示させない設定 -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>UWAリーグ 電子スタンプ作成</title>
+  <!-- 印鑑・筆文字風のGoogle Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Yuji+Mai&family=Yuji+Syuku&family=Zen+Antique&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <h1>UWAリーグ 電子スタンプ</h1>
+    <p>役員専用・透過PNGスタンプ作成ツール</p>
+    <div id="roleBar" class="role-bar is-hidden">
+      <span id="roleBadge" class="role-badge"></span>
+      <button type="button" id="lockBtn" class="btn-lock">ロックする</button>
+    </div>
+  </header>
+
+  <!-- 1. ロック画面（未認証時に表示） -->
+  <section id="lockSection" class="lock-section">
+    <div class="card lock-card">
+      <h2>役員専用ロック</h2>
+      <p class="lock-desc">
+        役職ごとの合言葉を入力してください。<br>
+        一度解除すると、このブラウザに記憶されます。
+      </p>
+
+      <form id="unlockForm" class="lock-form">
+        <div class="form-group">
+          <label for="passphraseInput">合言葉</label>
+          <input
+            type="password"
+            id="passphraseInput"
+            autocomplete="off"
+            placeholder="合言葉を入力"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="showPassCheck">
+            <span>入力した合言葉を表示する</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">ロックを解除</button>
+      </form>
+
+      <p id="lockMessage" class="status-message" role="alert" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 2. 管理者用ハッシュ作成画面（?mode=hash のときだけ表示） -->
+  <section id="hashToolSection" class="lock-section is-hidden">
+    <div class="card lock-card">
+      <h2>合言葉ハッシュ作成（管理者用）</h2>
+      <p class="lock-desc">
+        決めたい合言葉を入力してハッシュ値を生成し、<code>script.js</code> の <code>passHash</code> に貼り付けてください。
+      </p>
+
+      <form id="hashForm" class="lock-form">
+        <div class="form-group">
+          <label for="rawPassInput">設定したい合言葉</label>
+          <input
+            type="text"
+            id="rawPassInput"
+            autocomplete="off"
+            placeholder="例：uwa-kaikei-2026"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-full">SHA-256ハッシュを生成</button>
+      </form>
+
+      <div class="form-group hash-result-group">
+        <label for="hashOutput">生成されたハッシュ値</label>
+        <textarea id="hashOutput" class="hash-output" rows="3" readonly placeholder="ここに64文字のハッシュ値が表示されます"></textarea>
+      </div>
+
+      <div class="action-buttons">
+        <button type="button" id="copyHashBtn" class="btn btn-primary">ハッシュをコピー</button>
+        <button type="button" id="backToNormalBtn" class="btn btn-outline-inline">通常画面へ戻る</button>
+      </div>
+
+      <p id="hashMessage" class="status-message" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 3. スタンプ作成メイン画面（認証後に表示） -->
+  <main id="appMain" class="container is-hidden">
+    <!-- プレビューエリア -->
+    <section class="card preview-card">
+      <button type="button" id="canvasCopyTrigger" class="canvas-stage" aria-label="クリックしてスタンプを透過PNGでコピー">
+        <canvas id="stampCanvas" width="400" height="400"></canvas>
+        <span class="tap-badge">タップでコピー</span>
+      </button>
+
+      <p id="statusMessage" class="status-message" role="status" aria-live="polite"></p>
+
+      <div class="action-buttons">
+        <button type="button" id="copyBtn" class="btn btn-accent">透過PNGでコピー</button>
+        <button type="button" id="downloadBtn" class="btn btn-primary">透過PNGで保存</button>
+      </div>
+
+      <button type="button" id="restampBtn" class="btn btn-outline">押し直す（かすれ変更）</button>
+
+      <p class="hint-text">
+        ※コピー機能は HTTPS（GitHub Pages等）または localhost 環境で動作します。<br>
+        ※スプレッドシートで貼り付け時に透過が崩れる場合は「保存」から画像を挿入してください。
+      </p>
+    </section>
+
+    <!-- 設定エリア -->
+    <section class="card control-card">
+      <!-- スタンプ種別 -->
+      <div class="form-group">
+        <span class="group-label">スタンプの種類</span>
+        <div class="radio-group">
+          <label class="radio-pill">
+            <input type="radio" name="stampType" value="date" checked>
+            <span>日付印（丸）</span>
+          </label>
+          <label class="radio-pill">
+            <input type="radio" name="stampType" value="square">
+            <span>角印（会社印風）</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 日付印の設定 -->
+      <div id="dateSettings" class="settings-panel">
+        <div class="form-group">
+          <span class="group-label">この役職のプリセット</span>
+          <div id="datePresetGroup" class="preset-group"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="topText">上段の文字</label>
+          <input type="text" id="topText" value="" maxlength="10" placeholder="例：UWAリーグ / 承認">
+        </div>
+
+        <div class="form-group">
+          <label for="stampDate">日付</label>
+          <input type="date" id="stampDate">
+        </div>
+
+        <div class="form-group">
+          <label for="bottomText">下段の文字（役職・氏名など）</label>
+          <input type="text" id="bottomText" value="" maxlength="10" placeholder="例：会計 / 事務局長">
+        </div>
+      </div>
+
+      <!-- 角印の設定 -->
+      <div id="squareSettings" class="settings-panel is-hidden">
+        <div class="form-group">
+          <span class="group-label">この役職の角印プリセット</span>
+          <div id="squarePresetGroup" class="preset-group"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="col1Text">右列（1列目）</label>
+          <input type="text" id="col1Text" value="" maxlength="8">
+        </div>
+
+        <div class="form-group">
+          <label for="col2Text">中列（2列目）</label>
+          <input type="text" id="col2Text" value="" maxlength="8">
+        </div>
+
+        <div class="form-group">
+          <label for="col3Text">左列（3列目）</label>
+          <input type="text" id="col3Text" value="" maxlength="8">
+        </div>
+      </div>
+
+      <!-- 共通オプション（色・書体の実体はCSSで一元管理） -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="stampColor">インク色</label>
+          <select id="stampColor">
+            <option value="vermilion">朱色（シャチハタ定番）</option>
+            <option value="deep-red">濃い朱（角印・公印風）</option>
+            <option value="blue">青（確認用）</option>
+            <option value="black">黒</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="stampFont">書体</label>
+          <select id="stampFont">
+            <option value="kaisho">楷書風（会社印おすすめ）</option>
+            <option value="gyosho">行書風（筆文字）</option>
+            <option value="koin">古印・重厚風</option>
+            <option value="mincho">明朝体（標準）</option>
+            <option value="gothic">ゴシック体（くっきり）</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- シャチハタ風かすれ具合 -->
+      <div class="form-group">
+        <div class="range-header">
+          <label for="wearRange">かすれ・リアル感（強め調整済み）</label>
+          <span id="wearValue" class="range-value">65%</span>
+        </div>
+        <input type="range" id="wearRange" min="0" max="100" value="65">
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
